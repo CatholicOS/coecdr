@@ -56,7 +56,8 @@ described in prose, never entered into that array. See
 - [`data/councils.json`](data/councils.json) — the seed registry: 21 council
   records, each with its draft canonical ID, name and aliases, place with the ISO
   3166-1 alpha-2 code of its modern country, dates, the reigning / convening /
-  confirming Roman Pontiffs as [CRPDR](https://github.com/CatholicOS/crpdr) `rp:`
+  confirming Roman Pontiffs and every pope the council sat under (each with its
+  printed source) as [CRPDR](https://github.com/CatholicOS/crpdr) `rp:`
   cross-references, its formal-recognition set, and a short original summary.
 - [`registry/councils.md`](registry/councils.md) — the same registry as a
   human-readable table, one row per council in sequence order.
@@ -74,6 +75,15 @@ registry authors its own table and prose from general knowledge and takes no
 third-party tabulation as an authoritative source to capture. The registry
 follows the Catholic reckoning and takes no position on disputed historical
 questions beyond presenting that sequence.
+
+The pontiffs under whom each council sat are each cited to a printed source,
+with a locator: the council headings of Denzinger-Bannwart's *Enchiridion
+symbolorum* (11th edition, 1911), and, where Denzinger names no pope, Joseph
+Lortz's history of the Church in its Spanish edition (*Historia de la Iglesia*,
+Ediciones Cristiandad, 1982), by volume and section. The years of the first
+twenty councils agree with Denzinger's headings; for Florence the registry
+follows them in counting from the opening at Ferrara (1438), not from Basel
+(1431).
 
 ## License
 

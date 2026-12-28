@@ -123,6 +123,67 @@ class TestGenerator(unittest.TestCase):
         for token in ["**C** =", "**EO** =", "**OO** =", "**CE** ="]:
             self.assertIn(token, out)
 
+    def test_validate_rejects_empty_pontiffs(self):
+        bad = copy.deepcopy(self.doc)
+        bad["entries"][0]["pontiffs"] = []
+        with self.assertRaises(ValueError):
+            gen.validate(bad)
+
+    def test_validate_rejects_pontiff_with_unknown_source(self):
+        bad = copy.deepcopy(self.doc)
+        bad["entries"][0]["pontiffs"][0]["source"] = "wikipedia"
+        with self.assertRaises(ValueError):
+            gen.validate(bad)
+
+    def test_validate_rejects_pontiff_source_that_is_not_a_string(self):
+        for value in ([], {}, ["lortz-1982"]):
+            bad = copy.deepcopy(self.doc)
+            bad["entries"][0]["pontiffs"][0]["source"] = value
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                gen.validate(bad)
+
+    def test_validate_rejects_pontiff_without_locator(self):
+        bad = copy.deepcopy(self.doc)
+        bad["entries"][0]["pontiffs"][0]["locator"] = " "
+        with self.assertRaises(ValueError):
+            gen.validate(bad)
+
+    def test_validate_rejects_pontiff_listed_twice(self):
+        bad = copy.deepcopy(self.doc)
+        p = bad["entries"][15]["pontiffs"]
+        p.append(copy.deepcopy(p[0]))
+        with self.assertRaises(ValueError):
+            gen.validate(bad)
+
+    def test_validate_rejects_reigning_pontiff_not_among_pontiffs(self):
+        bad = copy.deepcopy(self.doc)
+        bad["entries"][0]["reigning_pontiff"] = "rp:damasus-i"
+        with self.assertRaises(ValueError):
+            gen.validate(bad)
+
+    def test_validate_rejects_incomplete_printed_source(self):
+        for field in ("citation", "locator"):
+            for value in (None, " "):
+                bad = copy.deepcopy(self.doc)
+                src = bad["sources"]["printed"][0]
+                if value is None:
+                    del src[field]
+                else:
+                    src[field] = value
+                with self.subTest(field=field, value=value), self.assertRaises(ValueError):
+                    gen.validate(bad)
+
+    def test_validate_rejects_duplicate_printed_source(self):
+        bad = copy.deepcopy(self.doc)
+        bad["sources"]["printed"].append(copy.deepcopy(bad["sources"]["printed"][0]))
+        with self.assertRaises(ValueError):
+            gen.validate(bad)
+
+    def test_render_lists_the_printed_sources(self):
+        out = gen.render(self.doc)
+        for p in self.doc["sources"]["printed"]:
+            self.assertIn(f"`{p['key']}`", out)
+
 
 if __name__ == "__main__":
     unittest.main()

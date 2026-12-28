@@ -44,6 +44,7 @@ Each entry in `data/councils.json`:
 | `years_raw` | string | display date span |
 | `century` | int | century of the council |
 | `reigning_pontiff` | string \| null | `rp:` cross-reference to the pope reigning at the council's opening — for a council convoked under one pope but substantially held under his successor, the pope of the council proper |
+| `pontiffs` | list[object] | every legitimate pope under whom the council sat, in order: `{ "rp": string, "source": string, "locator": string }`, where `source` is the key of a work in the top-level `sources.printed` and `locator` the place in it; `reigning_pontiff` is one of them |
 | `convened_by` | object | `{ "text": string, "rp": string\|null }` — who summoned it |
 | `confirmed_by` | string \| null | `rp:` cross-reference to the confirming pope |
 | `recognized_as_ecumenical_by` | list[string] | formal-reception set (see §3) |
@@ -54,7 +55,12 @@ Each entry in `data/councils.json`:
 For councils spanning several pontificates, `reigning_pontiff` names the pope
 reigning when the council opened — or, where a council was convoked under one
 pope but substantially held under his successor, the pope of the council
-proper — and `note` records the transfer. For the first eight councils
+proper — and `note` records the transfer. `pontiffs` lists all of them: Constance
+sat under Gregory XII, whose convalidation it accepted, and Martin V, elected
+there; Lateran V under Julius II and Leo X; Trent under Paul III, Julius III and
+Pius IV; Vatican II under John XXIII and Paul VI. A pope who only confirmed the
+council afterwards (Leo II for Constantinople III) is `confirmed_by`, not one of
+its `pontiffs`. For the first eight councils
 `convened_by.rp` is null, because a Roman emperor summoned them.
 
 ## 3. Recognition model

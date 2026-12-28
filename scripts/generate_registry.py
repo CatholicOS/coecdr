@@ -30,7 +30,7 @@ def validate(doc):
     if doc.get("council_count") != 21 or len(entries) != 21:
         raise ValueError("expected exactly 21 councils")
     required = ("number", "id", "name", "recognized_as_ecumenical_by",
-                "reigning_pontiff", "convened_by", "confirmed_by",
+                "reigning_pontiff", "pontiffs", "convened_by", "confirmed_by",
                 "year_start", "year_end", "years_raw", "century",
                 "location", "location_country", "significance")
     for e in entries:
@@ -45,6 +45,16 @@ def validate(doc):
     # "number" key surfaces as a ValueError there rather than a KeyError here.
     if [e["number"] for e in entries] != list(range(1, 22)):
         raise ValueError("numbers must be contiguous 1..21 in order")
+    printed = set()
+    for p in doc.get("sources", {}).get("printed", []):
+        # render() prints each record's citation and locator, so all three fields must be non-empty strings
+        bad = [k for k in ("key", "citation", "locator")
+               if not isinstance(p, dict) or not isinstance(p.get(k), str) or not p[k].strip()]
+        if bad:
+            raise ValueError(f"printed source {p.get('key') if isinstance(p, dict) else p!r}: missing or empty {bad}")
+        if p["key"] in printed:
+            raise ValueError(f"duplicate printed source: {p['key']}")
+        printed.add(p["key"])
     seen = set()
     for e in entries:
         cid = e["id"]
@@ -63,6 +73,21 @@ def validate(doc):
         for ref in (e["reigning_pontiff"], e["convened_by"]["rp"], e["confirmed_by"]):
             if ref is not None and not RP_RE.match(ref):
                 raise ValueError(f"{cid}: malformed rp cross-reference: {ref}")
+        pontiffs = e["pontiffs"]
+        if not isinstance(pontiffs, list) or not pontiffs:
+            raise ValueError(f"{cid}: pontiffs must be a non-empty list")
+        for p in pontiffs:
+            if not isinstance(p, dict) or not RP_RE.match(str(p.get("rp"))):
+                raise ValueError(f"{cid}: malformed pontiff: {p}")
+            if not isinstance(p.get("source"), str) or p["source"] not in printed:
+                raise ValueError(f"{cid}: {p.get('rp')}: source {p.get('source')!r} is not a printed source")
+            if not isinstance(p.get("locator"), str) or not p["locator"].strip():
+                raise ValueError(f"{cid}: {p.get('rp')}: empty locator")
+        rps = [p["rp"] for p in pontiffs]
+        if len(rps) != len(set(rps)):
+            raise ValueError(f"{cid}: a pontiff listed twice")
+        if e["reigning_pontiff"] is not None and e["reigning_pontiff"] not in rps:
+            raise ValueError(f"{cid}: reigning_pontiff is not among its pontiffs")
         if e["year_start"] > e["year_end"]:
             raise ValueError(f"{cid}: year_start after year_end")
         if e["century"] != (e["year_start"] - 1) // 100 + 1:
@@ -105,7 +130,7 @@ def render(doc):
     )
     lines.append("")
     header = ["#", "ID", "Council", "Years", "Place", "Country",
-              "Reigning pontiff", "Convened by", "Confirmed by",
+              "Reigning pontiff", "Pontiffs", "Convened by", "Confirmed by",
               "Recognized", "Significance"]
     lines.append("| " + " | ".join(header) + " |")
     lines.append("| " + " | ".join(["---"] * len(header)) + " |")
@@ -119,12 +144,19 @@ def render(doc):
             _cell(e["location"]),
             _cell(e["location_country"]),
             _rp(e["reigning_pontiff"]),
+            " ".join(_rp(p["rp"]) for p in e["pontiffs"]),
             _cell(e["convened_by"]["text"]),
             _rp(e["confirmed_by"]),
             codes,
             _cell(e["significance"]),
         ]
         lines.append("| " + " | ".join(row) + " |")
+    lines.append("")
+    lines.append("**Pontiffs** lists every legitimate pope under whom the council sat, each cited in "
+                 "`data/councils.json` to a printed source with a locator:")
+    lines.append("")
+    for p in doc["sources"]["printed"]:
+        lines.append(f"- `{p['key']}`: {_cell(p['citation'])}. Cited by {_cell(p['locator'])}.")
     lines.append("")
     return "\n".join(lines)
 

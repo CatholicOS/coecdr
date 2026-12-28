@@ -58,9 +58,22 @@ class TestCouncilsData(unittest.TestCase):
             self.skipTest("crpdr not present")
         pope_ids = {p["id"] for p in json.loads(crpdr.read_text(encoding="utf-8"))["entries"]}
         for e in self.entries:
-            for ref in [e["reigning_pontiff"], e["convened_by"]["rp"], e["confirmed_by"]]:
+            for ref in [e["reigning_pontiff"], e["convened_by"]["rp"], e["confirmed_by"]] + [p["rp"] for p in e["pontiffs"]]:
                 if ref is not None:
                     self.assertIn(ref, pope_ids, f"{e['id']}: {ref} not in CRPDR")
+
+    def test_councils_held_under_several_pontiffs(self):
+        by_num = {e["number"]: [p["rp"] for p in e["pontiffs"]] for e in self.entries}
+        self.assertEqual(by_num[16], ["rp:gregory-xii", "rp:martin-v"])
+        self.assertEqual(by_num[18], ["rp:julius-ii", "rp:leo-x"])
+        self.assertEqual(by_num[19], ["rp:paul-iii", "rp:julius-iii", "rp:pius-iv"])
+        self.assertEqual(by_num[21], ["rp:john-xxiii", "rp:paul-vi"])
+        for n in set(by_num) - {16, 18, 19, 21}:
+            self.assertEqual(len(by_num[n]), 1, n)
+
+    def test_florence_counted_from_ferrara(self):
+        e = self.entries[16]
+        self.assertEqual((e["id"], e["year_start"], e["year_end"], e["years_raw"]), ("oec:florence-i", 1438, 1445, "1438–1445"))
 
     def test_year_and_century_consistency(self):
         for e in self.entries:
