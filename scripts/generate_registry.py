@@ -79,7 +79,7 @@ def validate(doc):
         for p in pontiffs:
             if not isinstance(p, dict) or not RP_RE.match(str(p.get("rp"))):
                 raise ValueError(f"{cid}: malformed pontiff: {p}")
-            if p.get("source") not in printed:
+            if not isinstance(p.get("source"), str) or p["source"] not in printed:
                 raise ValueError(f"{cid}: {p.get('rp')}: source {p.get('source')!r} is not a printed source")
             if not isinstance(p.get("locator"), str) or not p["locator"].strip():
                 raise ValueError(f"{cid}: {p.get('rp')}: empty locator")

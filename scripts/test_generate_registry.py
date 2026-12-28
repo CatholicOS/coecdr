@@ -135,6 +135,13 @@ class TestGenerator(unittest.TestCase):
         with self.assertRaises(ValueError):
             gen.validate(bad)
 
+    def test_validate_rejects_pontiff_source_that_is_not_a_string(self):
+        for value in ([], {}, ["lortz-1982"]):
+            bad = copy.deepcopy(self.doc)
+            bad["entries"][0]["pontiffs"][0]["source"] = value
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                gen.validate(bad)
+
     def test_validate_rejects_pontiff_without_locator(self):
         bad = copy.deepcopy(self.doc)
         bad["entries"][0]["pontiffs"][0]["locator"] = " "
