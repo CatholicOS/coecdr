@@ -45,7 +45,16 @@ def validate(doc):
     # "number" key surfaces as a ValueError there rather than a KeyError here.
     if [e["number"] for e in entries] != list(range(1, 22)):
         raise ValueError("numbers must be contiguous 1..21 in order")
-    printed = {p.get("key") for p in doc.get("sources", {}).get("printed", [])}
+    printed = set()
+    for p in doc.get("sources", {}).get("printed", []):
+        # render() prints each record's citation and locator, so all three fields must be non-empty strings
+        bad = [k for k in ("key", "citation", "locator")
+               if not isinstance(p, dict) or not isinstance(p.get(k), str) or not p[k].strip()]
+        if bad:
+            raise ValueError(f"printed source {p.get('key') if isinstance(p, dict) else p!r}: missing or empty {bad}")
+        if p["key"] in printed:
+            raise ValueError(f"duplicate printed source: {p['key']}")
+        printed.add(p["key"])
     seen = set()
     for e in entries:
         cid = e["id"]

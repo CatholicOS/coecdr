@@ -154,6 +154,24 @@ class TestGenerator(unittest.TestCase):
         with self.assertRaises(ValueError):
             gen.validate(bad)
 
+    def test_validate_rejects_incomplete_printed_source(self):
+        for field in ("citation", "locator"):
+            for value in (None, " "):
+                bad = copy.deepcopy(self.doc)
+                src = bad["sources"]["printed"][0]
+                if value is None:
+                    del src[field]
+                else:
+                    src[field] = value
+                with self.subTest(field=field, value=value), self.assertRaises(ValueError):
+                    gen.validate(bad)
+
+    def test_validate_rejects_duplicate_printed_source(self):
+        bad = copy.deepcopy(self.doc)
+        bad["sources"]["printed"].append(copy.deepcopy(bad["sources"]["printed"][0]))
+        with self.assertRaises(ValueError):
+            gen.validate(bad)
+
     def test_render_lists_the_printed_sources(self):
         out = gen.render(self.doc)
         for p in self.doc["sources"]["printed"]:
